@@ -47,6 +47,10 @@ neuro-memory-daemon serve --port 8094
 curl -s http://127.0.0.1:8094/health
 ```
 
+> `serve` defaults to `--port 8094` (canonical). The `neuro-memory-rest.service`
+> user unit is a disabled standby alias for this same port — do not enable it
+> while the standing `neuro-memory-daemon` process holds `:8094`.
+
 ---
 
 ## ZothOS CLI & 21-Tool MCP Commands

@@ -1187,7 +1187,7 @@ def build_parser() -> argparse.ArgumentParser:
     # 7. serve
     p_serve = subparsers.add_parser("serve", help="Launch the Memory Studio Web UI (design influenced by Material 3).")
     p_serve.add_argument("-H", "--host", default="127.0.0.1", help="HTTP host (default: 127.0.0.1).")
-    p_serve.add_argument("-p", "--port", type=int, default=8765, help="HTTP port (default: 8765).")
+    p_serve.add_argument("-p", "--port", type=int, default=8094, help="HTTP port (canonical: 8094, matching neuro-memory-rest.service).")
     p_serve.add_argument("-b", "--open-browser", action="store_true", help="Automatically open browser.")
 
     # 8. metacognition

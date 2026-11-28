@@ -129,3 +129,12 @@ def test_cli_internal_self_test(capsys):
     assert ret == 0
     captured = capsys.readouterr()
     assert "passed successfully" in captured.out
+
+
+def test_serve_default_port_matches_rest_unit():
+    """Canonical :8094 — serve default must match neuro-memory-rest.service (not :8765 zoth-relay)."""
+    parser = build_parser()
+    args = parser.parse_args(["serve"])
+    assert args.port == 8094
+    args = parser.parse_args(["serve", "--port", "18095"])
+    assert args.port == 18095
