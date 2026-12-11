@@ -52,6 +52,55 @@ def _safe_rel(raw: str) -> str:
     return "/".join(parts)
 
 
+def _parse_obsidian_base_yaml(raw_yaml: str) -> Dict[str, Any]:
+    """Parse Obsidian .base YAML using PyYAML if available, else a stdlib fallback."""
+    try:
+        import yaml  # type: ignore
+        parsed = yaml.safe_load(raw_yaml)
+        return parsed if isinstance(parsed, dict) else {}
+    except Exception:
+        pass
+    # Stdlib fallback for Obsidian .base files (top-level keys + `- type:` / `name:` views)
+    result: Dict[str, Any] = {}
+    current_section: Optional[str] = None
+    current_view: Optional[Dict[str, Any]] = None
+    for raw_line in raw_yaml.splitlines():
+        if not raw_line.strip() or raw_line.lstrip().startswith("#"):
+            continue
+        indent = len(raw_line) - len(raw_line.lstrip(" "))
+        stripped = raw_line.strip()
+        if indent == 0 and ":" in stripped and not stripped.startswith("-"):
+            key, _, val = stripped.partition(":")
+            key = key.strip()
+            val = val.strip()
+            current_section = key
+            current_view = None
+            if key == "views":
+                result["views"] = []
+            elif key in ("formulas", "properties", "filters"):
+                result[key] = {}
+            else:
+                result[key] = val.strip('"\'') if val else {}
+        elif current_section == "views":
+            if stripped.startswith("- "):
+                current_view = {}
+                rest = stripped[2:].strip()
+                if ":" in rest:
+                    k, _, v = rest.partition(":")
+                    current_view[k.strip()] = v.strip().strip('"\'')
+                result.setdefault("views", []).append(current_view)
+            elif current_view is not None and ":" in stripped and not stripped.startswith("-"):
+                k, _, v = stripped.partition(":")
+                v_clean = v.strip().strip('"\'')
+                if v_clean:
+                    current_view[k.strip()] = v_clean
+        elif current_section in ("formulas", "properties", "filters") and ":" in stripped and not stripped.startswith("-"):
+            k, _, v = stripped.partition(":")
+            if isinstance(result.get(current_section), dict):
+                result[current_section][k.strip()] = v.strip().strip('"\'')
+    return result
+
+
 def _parse_wiki_article(path: Path) -> Dict[str, Any]:
     """Parse Obsidian Flavored Markdown Wiki page with YAML frontmatter & callouts."""
     text = safe_read_text(path)
@@ -1640,8 +1689,7 @@ health_score: 100
                     elif p.suffix.lower() == ".base":
                         bases.append(p)
                         try:
-                            import yaml
-                            bdata = yaml.safe_load(safe_read_text(p))
+                            bdata = _parse_obsidian_base_yaml(safe_read_text(p))
                             if isinstance(bdata, dict) and "views" in bdata:
                                 base_valid += 1
                         except Exception:
@@ -1773,8 +1821,7 @@ health_score: 100
                         continue
                     try:
                         raw_yaml = safe_read_text(p)
-                        import yaml
-                        bdata = yaml.safe_load(raw_yaml)
+                        bdata = _parse_obsidian_base_yaml(raw_yaml)
                         if not isinstance(bdata, dict):
                             bdata = {}
                         views = bdata.get("views", [])

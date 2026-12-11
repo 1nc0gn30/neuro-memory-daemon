@@ -51,7 +51,10 @@ def _raw_request(
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
     try:
         hdrs = dict(headers or {})
-        conn.request(method, path, body=body, headers=hdrs)
+        try:
+            conn.request(method, path, body=body, headers=hdrs)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
         resp = conn.getresponse()
         data = resp.read()
         resp_headers = {k.lower(): v for k, v in resp.getheaders()}
