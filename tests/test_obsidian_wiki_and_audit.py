@@ -211,6 +211,7 @@ def obsidian_server(
     vault_dir = fake_home / "Documents" / "Obsidian Vault"
     _populate_fixture_vault(vault_dir)
     monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.setenv("USERPROFILE", str(fake_home))
 
     port = get_free_port()
     db_file = tmp_path / "obsidian_test_db.db"
